@@ -540,8 +540,11 @@ class Translations$electricity$zh {
 	/// zh: '正在获取最新电费信息'
 	String get fetchingHint => '正在获取最新电费信息';
 
-	/// zh: '电费信息获取失败，请重试'
-	String get fetchError => '电费信息获取失败，请重试';
+	/// zh: '水电费信息获取失败'
+	String get fetchError => '水电费信息获取失败';
+
+	/// zh: '低电量预警（低于 {threshold} kWh）'
+	String lowElectricityWarning({required Object threshold}) => '低电量预警（低于 ${threshold} kWh）';
 
 	/// zh: '日期'
 	String get date => '日期';
@@ -615,8 +618,17 @@ class Translations$electricity$zh {
 	/// zh: '电表 {code}'
 	String powerMetidTitle({required Object code}) => '电表 ${code}';
 
+	/// zh: '电表编号'
+	String get powerMetidLabel => '电表编号';
+
 	/// zh: '水表 {code}'
 	String weterMetidTitle({required Object code}) => '水表 ${code}';
+
+	/// zh: '水表读数'
+	String get waterReadingTitle => '水表读数';
+
+	/// zh: '水表编号'
+	String get waterMetidLabel => '水表编号';
 
 	/// zh: '空调遥控'
 	String get airconRemote => '空调遥控';
@@ -5565,7 +5577,8 @@ extension on Translations {
 			'electricity.notEnoughData' => '数据量不足以用于渲染',
 			'electricity.info' => '历史记录依旧为本地记录，平均日用量基于抄表记录计算。',
 			'electricity.fetchingHint' => '正在获取最新电费信息',
-			'electricity.fetchError' => '电费信息获取失败，请重试',
+			'electricity.fetchError' => '水电费信息获取失败',
+			'electricity.lowElectricityWarning' => ({required Object threshold}) => '低电量预警（低于 ${threshold} kWh）',
 			'electricity.date' => '日期',
 			'electricity.power' => '该日0点电量',
 			'electricity.update' => '刷新信息',
@@ -5590,7 +5603,10 @@ extension on Translations {
 			'electricity.airconAddImei' => '添加空调信息',
 			'electricity.airconCacheNotice' => ({required Object time}) => '当前显示空调缓存数据，缓存时间：${time}',
 			'electricity.powerMetidTitle' => ({required Object code}) => '电表 ${code}',
+			'electricity.powerMetidLabel' => '电表编号',
 			'electricity.weterMetidTitle' => ({required Object code}) => '水表 ${code}',
+			'electricity.waterReadingTitle' => '水表读数',
+			'electricity.waterMetidLabel' => '水表编号',
 			'electricity.airconRemote' => '空调遥控',
 			'electricity.airconControlError' => '无法获取空调状态',
 			'electricity.airconCommandOk' => '空调指令已执行',
@@ -5771,12 +5787,12 @@ extension on Translations {
 			'homepage.classTableCard.errorMessage' => ({required Object error}) => '遇到错误：${error}',
 			'homepage.classTableCard.fetchingMessage' => '正在获取课表',
 			'homepage.classTableCard.errorInfoText' => '遇到错误',
+			_ => null,
+		} ?? switch (path) {
 			'homepage.classTableCard.fetchingInfoText' => '正在加载',
 			'homepage.classTableCard.noArrangementInfoText' => '暂无日程',
 			'homepage.classTableCard.scheduleFetchingMessage' => '日程正在加载，请稍后查看',
 			'homepage.classTableCard.scheduleErrorMessage' => '日程加载失败，请稍后重试',
-			_ => null,
-		} ?? switch (path) {
 			'homepage.classTableCard.scheduleFetchingInfoText' => '正在加载日程',
 			'homepage.classTableCard.scheduleErrorInfoText' => '日程加载失败',
 			'homepage.classTableCard.scheduleNoneInfoText' => '暂无日程',
@@ -6285,12 +6301,12 @@ extension on Translations {
 			'setting.classSwiftDescription' => ({required Object swift}) => '目前为 ${swift}',
 			'setting.coreSetting' => '缓存登录设置',
 			'setting.checkLogger' => '查看网络拦截器和日志',
+			_ => null,
+		} ?? switch (path) {
 			'setting.clearAndRestart' => '清除缓存后重启',
 			'setting.clearAndRestartDialog.title' => '确认对话框',
 			'setting.clearAndRestartDialog.content' => '确定清除缓存后重启程序？',
 			'setting.clearAndRestartDialog.cleaning' => '正在清理缓存',
-			_ => null,
-		} ?? switch (path) {
 			'setting.clearAndRestartDialog.clear' => '缓存已被清除',
 			'setting.logout' => '退出登录并重启应用',
 			'setting.logoutDialog.title' => '确认对话框',

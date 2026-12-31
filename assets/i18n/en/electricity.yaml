@@ -21,7 +21,8 @@ not_enough_data: Not enough data for rendering graph
 info: History will be recorded locally while average usage is based on the electric
   meter's record.
 fetching_hint: Fetching the latest electricity info.
-fetch_error: Failed to fetch electricity information. Please retry.
+fetch_error: Failed to fetch water and electricity info
+low_electricity_warning: Low electricity warning (below {threshold} kWh)
 date: Date
 power: Remaining
 update: Refresh
@@ -48,7 +49,10 @@ aircon_imei_missing: Scan the air conditioner's QR code to add it, or select a Q
 aircon_add_imei: Add aircon information
 aircon_cache_notice: Showing cached aircon data from {time}
 power_metid_title: Electricity meter {code}
+power_metid_label: Meter ID
 weter_metid_title: Watermeter {code}
+water_reading_title: Water Meter Readings
+water_metid_label: Water Meter ID
 aircon_remote: Aircon Remote
 aircon_control_error: Unable to fetch the aircon state
 aircon_command_ok: Aircon command completed

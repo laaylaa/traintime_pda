@@ -288,7 +288,8 @@ class _Translations$electricity$en extends Translations$electricity$zh {
 	@override String get notEnoughData => 'Not enough data for rendering graph';
 	@override String get info => 'History will be recorded locally while average usage is based on the electric meter\'s record.';
 	@override String get fetchingHint => 'Fetching the latest electricity info.';
-	@override String get fetchError => 'Failed to fetch electricity information. Please retry.';
+	@override String get fetchError => 'Failed to fetch water and electricity info';
+	@override String lowElectricityWarning({required Object threshold}) => 'Low electricity warning (below ${threshold} kWh)';
 	@override String get date => 'Date';
 	@override String get power => 'Remaining';
 	@override String get update => 'Refresh';
@@ -313,7 +314,10 @@ class _Translations$electricity$en extends Translations$electricity$zh {
 	@override String get airconAddImei => 'Add aircon information';
 	@override String airconCacheNotice({required Object time}) => 'Showing cached aircon data from ${time}';
 	@override String powerMetidTitle({required Object code}) => 'Electricity meter ${code}';
+	@override String get powerMetidLabel => 'Meter ID';
 	@override String weterMetidTitle({required Object code}) => 'Watermeter ${code}';
+	@override String get waterReadingTitle => 'Water Meter Readings';
+	@override String get waterMetidLabel => 'Water Meter ID';
 	@override String get airconRemote => 'Aircon Remote';
 	@override String get airconControlError => 'Unable to fetch the aircon state';
 	@override String get airconCommandOk => 'Aircon command completed';
@@ -2833,7 +2837,8 @@ extension on TranslationsEn {
 			'electricity.notEnoughData' => 'Not enough data for rendering graph',
 			'electricity.info' => 'History will be recorded locally while average usage is based on the electric meter\'s record.',
 			'electricity.fetchingHint' => 'Fetching the latest electricity info.',
-			'electricity.fetchError' => 'Failed to fetch electricity information. Please retry.',
+			'electricity.fetchError' => 'Failed to fetch water and electricity info',
+			'electricity.lowElectricityWarning' => ({required Object threshold}) => 'Low electricity warning (below ${threshold} kWh)',
 			'electricity.date' => 'Date',
 			'electricity.power' => 'Remaining',
 			'electricity.update' => 'Refresh',
@@ -2858,7 +2863,10 @@ extension on TranslationsEn {
 			'electricity.airconAddImei' => 'Add aircon information',
 			'electricity.airconCacheNotice' => ({required Object time}) => 'Showing cached aircon data from ${time}',
 			'electricity.powerMetidTitle' => ({required Object code}) => 'Electricity meter ${code}',
+			'electricity.powerMetidLabel' => 'Meter ID',
 			'electricity.weterMetidTitle' => ({required Object code}) => 'Watermeter ${code}',
+			'electricity.waterReadingTitle' => 'Water Meter Readings',
+			'electricity.waterMetidLabel' => 'Water Meter ID',
 			'electricity.airconRemote' => 'Aircon Remote',
 			'electricity.airconControlError' => 'Unable to fetch the aircon state',
 			'electricity.airconCommandOk' => 'Aircon command completed',
@@ -3039,12 +3047,12 @@ extension on TranslationsEn {
 			'homepage.classTableCard.errorMessage' => ({required Object error}) => 'An error occurred: ${error}',
 			'homepage.classTableCard.fetchingMessage' => 'Fetching class schedule',
 			'homepage.classTableCard.errorInfoText' => 'An error occurred',
+			_ => null,
+		} ?? switch (path) {
 			'homepage.classTableCard.fetchingInfoText' => 'Loading',
 			'homepage.classTableCard.noArrangementInfoText' => 'No schedule at the moment',
 			'homepage.classTableCard.scheduleFetchingMessage' => 'Schedule is loading, please check again soon',
 			'homepage.classTableCard.scheduleErrorMessage' => 'Failed to load schedule, please try again later',
-			_ => null,
-		} ?? switch (path) {
 			'homepage.classTableCard.scheduleFetchingInfoText' => 'Loading schedule',
 			'homepage.classTableCard.scheduleErrorInfoText' => 'Failed to load schedule',
 			'homepage.classTableCard.scheduleNoneInfoText' => 'No schedule available',
@@ -3553,12 +3561,12 @@ extension on TranslationsEn {
 			'setting.classSwiftDescription' => ({required Object swift}) => 'Currently ${swift}',
 			'setting.coreSetting' => 'Cached login settings',
 			'setting.checkLogger' => 'View network interceptor and logs',
+			_ => null,
+		} ?? switch (path) {
 			'setting.clearAndRestart' => 'Clear cache and restart',
 			'setting.clearAndRestartDialog.title' => 'Restart confirmation',
 			'setting.clearAndRestartDialog.content' => 'Are you sure to clear cache and restart the program?',
 			'setting.clearAndRestartDialog.cleaning' => 'Clearing cache...',
-			_ => null,
-		} ?? switch (path) {
 			'setting.clearAndRestartDialog.clear' => 'Cache has been cleared',
 			'setting.logout' => 'Log out and restart the app',
 			'setting.logoutDialog.title' => 'Logout confirmation',

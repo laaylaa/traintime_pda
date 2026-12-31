@@ -1,12 +1,12 @@
 // Copyright 2026 Traintime PDA Authours, originally by BenderBlog Rodriguez.
 // SPDX-License-Identifier: MPL-2.0
 
-import 'package:watermeter/generated/translations.g.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:styled_widget/styled_widget.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:watermeter/generated/translations.g.dart';
 import 'package:watermeter/model/xidian_ids/energy.dart';
-import 'package:watermeter/page/public_widget/info_card.dart';
+import 'package:watermeter/page/energy/energy_status_card.dart';
+import 'package:watermeter/page/public_widget/setting/setting_segmented_list.dart';
 
 class WaterEnergyCard extends StatelessWidget {
   final String metID;
@@ -16,83 +16,178 @@ class WaterEnergyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InfoCard(
-      iconData: Icons.water_drop,
-      title: context.t.electricity.weterMetidTitle(code: metID),
-      children: [
-        if (usages.isEmpty)
-          Text(
-            context.t.electricity.waterEmpty,
-            style: TextStyle(color: Theme.of(context).colorScheme.outline),
-          ).padding(vertical: 8, horizontal: 12)
-        else
-          _buildUsageTable(context, usages),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final title = context.t.electricity.waterReadingTitle;
+
+    if (usages.isEmpty) {
+      return EnergyStatusCard(
+        mode: EnergyStatusCardMode.empty,
+        icon: Icons.water_drop_outlined,
+        title: title,
+        message: context.t.electricity.waterEmpty,
+      );
+    }
+
+    final headerStyle = theme.textTheme.labelMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+      color: scheme.onSurfaceVariant,
+    );
+    final cellStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: scheme.onSurface,
+    );
+
+    return SettingSegmentedList(
+      color: scheme.surfaceContainerLow,
+      items: [
+        ColoredBox(
+          color: scheme.primary,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.water_drop_outlined,
+                  size: 20,
+                  color: scheme.onPrimary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        ColoredBox(
+          color: scheme.surfaceContainer,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Row(
+              children: [
+                Icon(Icons.info_outline, size: 20, color: Colors.grey[600]),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: "${context.t.electricity.waterMetidLabel}  ",
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                        TextSpan(
+                          text: metID,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: theme.primaryColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        ColoredBox(
+          color: scheme.surfaceContainerHigh,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    context.t.electricity.waterUsageFetchDate,
+                    style: headerStyle,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    context.t.electricity.waterUsage,
+                    style: headerStyle,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    context.t.electricity.waterUsageReadNow,
+                    style: headerStyle,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    context.t.electricity.waterUsageReadBefore,
+                    style: headerStyle,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        for (final usage in usages)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    DateFormat("yyyy-MM-dd").format(usage.ReadTime),
+                    style: cellStyle,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    usage.ReadNum.toString(),
+                    style: cellStyle?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.primary,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    usage.EndNum.toString(),
+                    style: cellStyle,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    usage.StartNum.toString(),
+                    style: cellStyle,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
-  }
-
-  Widget _buildUsageTable(BuildContext context, List<MeterInfo> usages) {
-    final theme = Theme.of(context);
-    final headerStyle = theme.textTheme.titleMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-      color: theme.colorScheme.onPrimary,
-    );
-    final cellStyle = theme.textTheme.bodyMedium;
-
-    return [
-      [
-            Text(
-              context.t.electricity.waterUsageFetchDate,
-              style: headerStyle,
-              textAlign: TextAlign.center,
-            ).expanded(flex: 4),
-            Text(
-              context.t.electricity.waterUsage,
-              style: headerStyle,
-              textAlign: TextAlign.center,
-            ).expanded(flex: 3),
-            Text(
-              context.t.electricity.waterUsageReadNow,
-              style: headerStyle,
-              textAlign: TextAlign.center,
-            ).expanded(flex: 3),
-            Text(
-              context.t.electricity.waterUsageReadBefore,
-              style: headerStyle,
-              textAlign: TextAlign.center,
-            ).expanded(flex: 3),
-          ]
-          .toRow()
-          .padding(vertical: 10)
-          .backgroundColor(theme.colorScheme.primary),
-      ...List<Widget>.generate(usages.length, (index) {
-        final usage = usages[index];
-        return [
-          const Divider(height: 1),
-          [
-            Text(
-              DateFormat("yyyy-MM-dd").format(usage.ReadTime),
-              style: cellStyle,
-              textAlign: TextAlign.center,
-            ).expanded(flex: 4),
-            Text(
-              usage.ReadNum.toString(),
-              style: cellStyle,
-              textAlign: TextAlign.center,
-            ).expanded(flex: 3),
-            Text(
-              usage.EndNum.toString(),
-              style: cellStyle,
-              textAlign: TextAlign.center,
-            ).expanded(flex: 3),
-            Text(
-              usage.StartNum.toString(),
-              style: cellStyle,
-              textAlign: TextAlign.center,
-            ).expanded(flex: 3),
-          ].toRow().padding(vertical: 10),
-        ].toColumn();
-      }),
-    ].toColumn();
   }
 }

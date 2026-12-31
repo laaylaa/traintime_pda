@@ -1,25 +1,27 @@
 // Copyright 2026 Traintime PDA Authours, originally by BenderBlog Rodriguez.
 // SPDX-License-Identifier: MPL-2.0
 
-import 'dart:math';
 import 'dart:collection';
+import 'dart:math';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:styled_widget/styled_widget.dart';
 import 'package:watermeter/model/xidian_ids/energy.dart';
 import 'package:watermeter/repository/logger.dart';
 import 'package:watermeter/generated/translations.g.dart';
 
 class _GraphMetrics {
-  static const double tooltipFontSize = 9;
-  static const double lineStrokeWidth = 0;
+  static const double tooltipFontSize = 11;
+  static const double lineStrokeWidth = 0.8;
   static const axisLabelFontWeight = FontWeight.w400;
-  static const lineWidth = 8.0;
-  static const graphRowPadding = 4.0;
-  static const double minRowHeight = 24.0;
-  static const horizontalLines = 5;
+  static const double minColumnWidth = 48.0;
+  static const double maxBarWidth = 24.0;
+  static const double topPadding = 22.0;
+  static const double dateAreaHeight = 24.0;
+  static const double negativeValueExtraBottom = 18.0;
+  static const horizontalLines = 4;
 }
 
 /// The usage of one calendar day after meter readings have been merged.
@@ -46,13 +48,13 @@ class DailyElectricityUsage {
 class ElectricityAverageUsageGraph extends StatefulWidget {
   late final List<DailyElectricityUsage> plotData;
   final double graphWidth;
-  final double? preferredRowHeight;
+  final double graphHeight;
 
   ElectricityAverageUsageGraph({
     super.key,
     required List<MeterInfo> historyElectricityInfo,
     required this.graphWidth,
-    this.preferredRowHeight,
+    this.graphHeight = 240,
   }) {
     final rowsByDay = SplayTreeMap<DateTime, List<MeterInfo>>();
     for (final row in historyElectricityInfo) {
@@ -103,38 +105,28 @@ class ElectricityAverageUsageGraph extends StatefulWidget {
 
   @override
   State<ElectricityAverageUsageGraph> createState() =>
-      _ElectricityAverageUsageGraphState();
+      ElectricityAverageUsageGraphState();
 }
 
-class _ElectricityAverageUsageGraphState
+class ElectricityAverageUsageGraphState
     extends State<ElectricityAverageUsageGraph> {
-  double _estimateRowHeight(BuildContext context) {
-    final testTitle = TextPainter(
-      text: const TextSpan(
-        text: "12.31",
-        style: TextStyle(
-          fontSize: _GraphMetrics.tooltipFontSize,
-          fontWeight: _GraphMetrics.axisLabelFontWeight,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+  final ScrollController scrollController = ScrollController();
 
-    final testValue = TextPainter(
-      text: const TextSpan(
-        text: "99.99",
-        style: TextStyle(
-          fontSize: _GraphMetrics.tooltipFontSize,
-          fontWeight: _GraphMetrics.axisLabelFontWeight,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (scrollController.hasClients &&
+          scrollController.position.maxScrollExtent > 0) {
+        scrollController.jumpTo(scrollController.position.maxScrollExtent);
+      }
+    });
+  }
 
-    final contentHeight = max(testTitle.height, testValue.height);
-    final rowHeight = contentHeight + _GraphMetrics.graphRowPadding * 2;
-
-    return max(rowHeight, _GraphMetrics.minRowHeight);
+  @override
+  void dispose() {
+    scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -147,31 +139,60 @@ class _ElectricityAverageUsageGraphState
     if (widget.plotData.isEmpty) {
       log.info("[ElectricityAverageUsageGraph] Not enough data, quit!");
 
-      return Text(
-        context.t.electricity.notEnoughData,
-        textAlign: TextAlign.center,
-
-        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-      ).width(double.infinity);
+      return SizedBox(
+        width: double.infinity,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Text(
+            context.t.electricity.notEnoughData,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
     }
-    final rowHeight = widget.preferredRowHeight ?? _estimateRowHeight(context);
-    final totalHeight = rowHeight * widget.plotData.length;
-    log.info(
-      "[ElectricityAverageUsageGraph] Decided height: $totalHeight (rows=${widget.plotData.length})",
+
+    final columnWidth = max(
+      _GraphMetrics.minColumnWidth,
+      widget.graphWidth / widget.plotData.length,
     );
+    final canvasWidth = max(
+      widget.graphWidth,
+      columnWidth * widget.plotData.length,
+    );
+    final scrollable = canvasWidth > widget.graphWidth + 0.5;
+
     return SizedBox(
       width: widget.graphWidth,
-      height: totalHeight,
-      child: RepaintBoundary(
-        child: CustomPaint(
-          painter: HistogramPainter(
-            context,
-            plotData: widget.plotData,
-            color: Theme.of(context).colorScheme.primary,
-            rowHeight: rowHeight,
-          ),
-          child: RepaintBoundary(
-            child: SizedBox(width: widget.graphWidth, height: totalHeight),
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(
+          dragDevices: const {
+            PointerDeviceKind.touch,
+            PointerDeviceKind.mouse,
+            PointerDeviceKind.trackpad,
+            PointerDeviceKind.stylus,
+          },
+        ),
+        child: Scrollbar(
+          controller: scrollController,
+          thumbVisibility: scrollable,
+          child: SingleChildScrollView(
+            controller: scrollController,
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.only(bottom: scrollable ? 12 : 0),
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: Size(canvasWidth, widget.graphHeight),
+                painter: HistogramPainter(
+                  context,
+                  plotData: widget.plotData,
+                  color: Theme.of(context).colorScheme.primary,
+                  columnWidth: columnWidth,
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -183,145 +204,143 @@ class HistogramPainter extends CustomPainter {
   final List<DailyElectricityUsage> plotData;
   final BuildContext context;
   final Color color;
-  final double rowHeight;
+  final double columnWidth;
 
-  late final Paint _strokePaint;
-  late final Paint _fillPaint;
+  late final Paint strokePaint;
+  late final Paint fillPaint;
 
   HistogramPainter(
     this.context, {
     required this.plotData,
     required this.color,
-    required this.rowHeight,
+    required this.columnWidth,
   }) {
-    _fillPaint = Paint()
+    fillPaint = Paint()
       ..strokeWidth = _GraphMetrics.lineStrokeWidth
       ..color = color
       ..style = PaintingStyle.fill;
-    _strokePaint = Paint()
+    strokePaint = Paint()
       ..strokeWidth = _GraphMetrics.lineStrokeWidth
-      ..style = PaintingStyle.fill;
+      ..style = PaintingStyle.stroke;
   }
 
   @override
   void paint(Canvas canvas, Size size) {
-    List<TextPainter> titles = plotData.map((v) {
-      return TextPainter(
-        text: TextSpan(
-          text: "${v.date.month}.${v.date.day}",
-          style: Theme.of(context).textTheme.labelSmall!.copyWith(
-            fontSize: _GraphMetrics.tooltipFontSize,
-            fontWeight: _GraphMetrics.axisLabelFontWeight,
-          ),
-        ),
-        textAlign: TextAlign.center,
-        textDirection: TextDirection.ltr,
-      )..layout();
-    }).toList();
-    double longestTitleWidth = titles.fold(
-      0,
-      (previousValue, element) => element.size.width > previousValue
-          ? element.size.width
-          : previousValue,
-    );
-    double longestTitleHeight = titles.fold(
-      0,
-      (previousValue, element) => element.size.height > previousValue
-          ? element.size.height
-          : previousValue,
-    );
-    log.info(
-      "[HistogramPainter] longestTitleWidth: $longestTitleWidth; "
-      "longestTitleHeight: $longestTitleHeight",
-    );
+    final scheme = Theme.of(context).colorScheme;
+    final labelStyle = Theme.of(context).textTheme.labelSmall!;
 
-    List<TextPainter> values = plotData.map((v) {
-      return TextPainter(
-        text: TextSpan(
-          text: v.usage.toStringAsFixed(2),
-          style: Theme.of(context).textTheme.labelSmall!.copyWith(
-            fontSize: _GraphMetrics.tooltipFontSize,
-            fontWeight: _GraphMetrics.axisLabelFontWeight,
-            color: v.usage < 0 ? Colors.red : null,
-          ),
-        ),
-        textAlign: TextAlign.center,
-        textDirection: TextDirection.ltr,
-      )..layout();
-    }).toList();
-    double longestValueWidth = values.fold(
-      0,
-      (previousValue, element) => element.size.width > previousValue
-          ? element.size.width
-          : previousValue,
-    );
-    double longestValueHeight = values.fold(
-      0,
-      (previousValue, element) => element.size.height > previousValue
-          ? element.size.height
-          : previousValue,
-    );
-    log.info(
-      "[HistogramPainter] longestValueWidth: $longestValueWidth; "
-      "longestValueHeight: $longestValueHeight",
-    );
-
-    double paintRange =
-        size.width -
-        longestTitleWidth -
-        longestValueWidth -
-        _GraphMetrics.lineWidth;
-    num maxNum = plotData.fold<num>(
+    final maxNum = plotData.fold<double>(
       0.0,
-      (previous, current) =>
-          current.usage > previous ? current.usage : previous,
+      (previous, current) => max(previous, current.usage),
     );
-    num minNum = plotData.fold<num>(
+    final minNum = plotData.fold<double>(
       0.0,
-      (previous, current) =>
-          current.usage < previous ? current.usage : previous,
+      (previous, current) => min(previous, current.usage),
     );
-    log.info(
-      "[HistogramPainter] paintRange: $paintRange; "
-      "maxNum: $maxNum; minNum: $minNum",
-    );
-
-    final rectHeight = rowHeight - _GraphMetrics.graphRowPadding * 2;
-    double rectLeftStart = longestTitleWidth + _GraphMetrics.lineWidth;
+    final hasNegative = minNum < 0;
+    final plotTop = _GraphMetrics.topPadding;
+    final plotBottom =
+        size.height -
+        _GraphMetrics.dateAreaHeight -
+        (hasNegative ? _GraphMetrics.negativeValueExtraBottom : 0.0);
+    final plotHeight = max(1.0, plotBottom - plotTop);
+    final range = maxNum - minNum;
+    final zeroY = range == 0
+        ? plotBottom
+        : plotTop + (maxNum / range) * plotHeight;
 
     for (var i = 0; i <= _GraphMetrics.horizontalLines; ++i) {
+      final y = plotTop + plotHeight / _GraphMetrics.horizontalLines * i;
       canvas.drawLine(
-        Offset(
-          rectLeftStart + paintRange / _GraphMetrics.horizontalLines * i,
-          0,
-        ),
-        Offset(
-          rectLeftStart + paintRange / _GraphMetrics.horizontalLines * i,
-          size.height,
-        ),
-        _strokePaint..color = Colors.grey,
+        Offset(0, y),
+        Offset(size.width, y),
+        strokePaint..color = scheme.outlineVariant.withValues(alpha: 0.45),
       );
     }
 
-    for (var i = 0; i < plotData.length; ++i) {
-      double titleTopStart = rowHeight * (i + 0.5) - longestTitleHeight * 0.5;
-      double titleLeftStart = longestTitleWidth - titles[i].size.width;
-      titles[i].paint(canvas, Offset(titleLeftStart, titleTopStart));
+    canvas.drawLine(
+      Offset(0, zeroY),
+      Offset(size.width, zeroY),
+      strokePaint..color = scheme.outlineVariant.withValues(alpha: 0.85),
+    );
 
-      double rectTopStart = rowHeight * (i + 0.5) - rectHeight * 0.5;
-      final range = maxNum - minNum;
-      final rectWidth = range == 0
+    final barWidth = min(_GraphMetrics.maxBarWidth, columnWidth * 0.48);
+
+    for (var i = 0; i < plotData.length; ++i) {
+      final item = plotData[i];
+      final centerX = columnWidth * (i + 0.5);
+      final barHeight = range == 0
           ? 0.0
-          : paintRange / range * (plotData[i].usage - minNum);
-      canvas.drawRect(
-        Rect.fromLTWH(rectLeftStart, rectTopStart, rectWidth, rectHeight),
-        _fillPaint..color = plotData[i].usage < 0 ? Colors.red : color,
+          : (item.usage.abs() / range) * plotHeight;
+      final isNegative = item.usage < 0;
+
+      final barRect = isNegative
+          ? Rect.fromLTWH(centerX - barWidth / 2, zeroY, barWidth, barHeight)
+          : Rect.fromLTWH(
+              centerX - barWidth / 2,
+              zeroY - barHeight,
+              barWidth,
+              barHeight,
+            );
+      final barRRect = isNegative
+          ? RRect.fromRectAndCorners(
+              barRect,
+              topLeft: const Radius.circular(2),
+              topRight: const Radius.circular(2),
+              bottomLeft: const Radius.circular(6),
+              bottomRight: const Radius.circular(6),
+            )
+          : RRect.fromRectAndCorners(
+              barRect,
+              topLeft: const Radius.circular(6),
+              topRight: const Radius.circular(6),
+              bottomLeft: const Radius.circular(2),
+              bottomRight: const Radius.circular(2),
+            );
+      canvas.drawRRect(
+        barRRect,
+        fillPaint..color = isNegative ? scheme.error : color,
       );
 
-      double valueLeftStart =
-          rectLeftStart + rectWidth + _GraphMetrics.lineWidth / 2;
-      double valueTopStart = rowHeight * (i + 0.5) - longestTitleHeight * 0.5;
-      values[i].paint(canvas, Offset(valueLeftStart, valueTopStart));
+      final valuePainter = TextPainter(
+        text: TextSpan(
+          text: item.usage.toStringAsFixed(2),
+          style: labelStyle.copyWith(
+            fontSize: _GraphMetrics.tooltipFontSize,
+            fontWeight: _GraphMetrics.axisLabelFontWeight,
+            color: isNegative ? scheme.error : scheme.onSurface,
+          ),
+        ),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final valueY = isNegative
+          ? zeroY + barHeight + 3
+          : zeroY - barHeight - valuePainter.height - 4;
+      valuePainter.paint(
+        canvas,
+        Offset(centerX - valuePainter.width / 2, valueY),
+      );
+
+      final datePainter = TextPainter(
+        text: TextSpan(
+          text: "${item.date.month}.${item.date.day}",
+          style: labelStyle.copyWith(
+            fontSize: _GraphMetrics.tooltipFontSize,
+            fontWeight: _GraphMetrics.axisLabelFontWeight,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.ltr,
+      )..layout();
+      datePainter.paint(
+        canvas,
+        Offset(
+          centerX - datePainter.width / 2,
+          size.height - _GraphMetrics.dateAreaHeight + 6,
+        ),
+      );
     }
   }
 
@@ -329,6 +348,6 @@ class HistogramPainter extends CustomPainter {
   bool shouldRepaint(covariant HistogramPainter oldDelegate) {
     return !listEquals(oldDelegate.plotData, plotData) ||
         oldDelegate.color != color ||
-        oldDelegate.rowHeight != rowHeight;
+        oldDelegate.columnWidth != columnWidth;
   }
 }

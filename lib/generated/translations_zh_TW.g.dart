@@ -288,7 +288,8 @@ class _Translations$electricity$zh_TW extends Translations$electricity$zh {
 	@override String get notEnoughData => '數據量不足以用於渲染';
 	@override String get info => '歷史記錄依舊為本地記錄，平均日用量基於抄表記錄計算。';
 	@override String get fetchingHint => '正在獲取最新電費信息';
-	@override String get fetchError => '電費信息獲取失敗，請重試';
+	@override String get fetchError => '水電費信息獲取失敗';
+	@override String lowElectricityWarning({required Object threshold}) => '低電量預警（低於 ${threshold} kWh）';
 	@override String get date => '日期';
 	@override String get power => '該日0點電量';
 	@override String get update => '刷新信息';
@@ -313,7 +314,10 @@ class _Translations$electricity$zh_TW extends Translations$electricity$zh {
 	@override String get airconAddImei => '添加空調信息';
 	@override String airconCacheNotice({required Object time}) => '當前顯示空調緩存數據，緩存時間：${time}';
 	@override String powerMetidTitle({required Object code}) => '電錶 ${code}';
+	@override String get powerMetidLabel => '電錶編號';
 	@override String weterMetidTitle({required Object code}) => '水錶 ${code}';
+	@override String get waterReadingTitle => '水錶讀數';
+	@override String get waterMetidLabel => '水錶編號';
 	@override String get airconRemote => '空調遙控';
 	@override String get airconControlError => '無法獲取空調狀態';
 	@override String get airconCommandOk => '空調指令已執行';
@@ -2833,7 +2837,8 @@ extension on TranslationsZhTw {
 			'electricity.notEnoughData' => '數據量不足以用於渲染',
 			'electricity.info' => '歷史記錄依舊為本地記錄，平均日用量基於抄表記錄計算。',
 			'electricity.fetchingHint' => '正在獲取最新電費信息',
-			'electricity.fetchError' => '電費信息獲取失敗，請重試',
+			'electricity.fetchError' => '水電費信息獲取失敗',
+			'electricity.lowElectricityWarning' => ({required Object threshold}) => '低電量預警（低於 ${threshold} kWh）',
 			'electricity.date' => '日期',
 			'electricity.power' => '該日0點電量',
 			'electricity.update' => '刷新信息',
@@ -2858,7 +2863,10 @@ extension on TranslationsZhTw {
 			'electricity.airconAddImei' => '添加空調信息',
 			'electricity.airconCacheNotice' => ({required Object time}) => '當前顯示空調緩存數據，緩存時間：${time}',
 			'electricity.powerMetidTitle' => ({required Object code}) => '電錶 ${code}',
+			'electricity.powerMetidLabel' => '電錶編號',
 			'electricity.weterMetidTitle' => ({required Object code}) => '水錶 ${code}',
+			'electricity.waterReadingTitle' => '水錶讀數',
+			'electricity.waterMetidLabel' => '水錶編號',
 			'electricity.airconRemote' => '空調遙控',
 			'electricity.airconControlError' => '無法獲取空調狀態',
 			'electricity.airconCommandOk' => '空調指令已執行',
@@ -3039,12 +3047,12 @@ extension on TranslationsZhTw {
 			'homepage.classTableCard.errorMessage' => ({required Object error}) => '遇到錯誤：${error}',
 			'homepage.classTableCard.fetchingMessage' => '正在獲取課表',
 			'homepage.classTableCard.errorInfoText' => '遇到錯誤',
+			_ => null,
+		} ?? switch (path) {
 			'homepage.classTableCard.fetchingInfoText' => '正在加載',
 			'homepage.classTableCard.noArrangementInfoText' => '暫無日程',
 			'homepage.classTableCard.scheduleFetchingMessage' => '日程正在加載，請稍後查看',
 			'homepage.classTableCard.scheduleErrorMessage' => '日程加載失敗，請稍後重試',
-			_ => null,
-		} ?? switch (path) {
 			'homepage.classTableCard.scheduleFetchingInfoText' => '正在加載日程',
 			'homepage.classTableCard.scheduleErrorInfoText' => '日程加載失敗',
 			'homepage.classTableCard.scheduleNoneInfoText' => '暫無日程',
@@ -3553,12 +3561,12 @@ extension on TranslationsZhTw {
 			'setting.classSwiftDescription' => ({required Object swift}) => '目前為 ${swift}',
 			'setting.coreSetting' => '緩存登錄設置',
 			'setting.checkLogger' => '查看網絡攔截器和日誌',
+			_ => null,
+		} ?? switch (path) {
 			'setting.clearAndRestart' => '清除緩存後重啟',
 			'setting.clearAndRestartDialog.title' => '確認對話框',
 			'setting.clearAndRestartDialog.content' => '確定清除緩存後重啟程序？',
 			'setting.clearAndRestartDialog.cleaning' => '正在清理緩存',
-			_ => null,
-		} ?? switch (path) {
 			'setting.clearAndRestartDialog.clear' => '緩存已被清除',
 			'setting.logout' => '退出登錄並重啟應用',
 			'setting.logoutDialog.title' => '確認對話框',

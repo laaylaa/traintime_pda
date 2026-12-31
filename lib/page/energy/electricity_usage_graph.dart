@@ -7,7 +7,6 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:styled_widget/styled_widget.dart';
 import 'package:watermeter/model/xidian_ids/energy.dart';
 import 'package:watermeter/repository/logger.dart';
 import 'package:watermeter/generated/translations.g.dart';
@@ -25,13 +24,13 @@ class _GraphMetrics {
 
   static const double pointHitTestRadius = 8;
 
-  static const double tooltipCardWidth = 90;
-  static const double tooltipCardHeight = 48;
-  static const double tooltipPadding = 4;
-  static const double tooltipFontSize = 9;
+  static const double tooltipCardWidth = 128;
+  static const double tooltipCardHeight = 52;
+  static const double tooltipPadding = 8;
+  static const double tooltipFontSize = 11;
 
-  static const double lineStrokeWidth = 2;
-  static const double pointStrokeWidth = 6;
+  static const double lineStrokeWidth = 2.4;
+  static const double pointStrokeWidth = 7;
   static const double axisLabelOffsetY = 16;
   static const double xAxisBottomOffset = chartBottomPadding;
 
@@ -219,13 +218,22 @@ class _ElectricityUsageGraphState extends State<ElectricityUsageGraph> {
         "Not enough data, quit!",
       );
 
-      return Text(
-        context.t.electricity.notEnoughData,
-        textAlign: TextAlign.center,
-
-        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-      ).width(double.infinity);
+      return SizedBox(
+        width: double.infinity,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          child: Text(
+            context.t.electricity.notEnoughData,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
     }
+
+    final scheme = Theme.of(context).colorScheme;
 
     return GestureDetector(
       onTapDown: (details) {
@@ -233,36 +241,6 @@ class _ElectricityUsageGraphState extends State<ElectricityUsageGraph> {
       },
       child: Stack(
         children: [
-          // Paint the line which passes the dots.
-          RepaintBoundary(
-            child: CustomPaint(
-              painter: LineChartPainter(
-                points: widget.points,
-                color: Theme.of(context).primaryColor,
-              ),
-              child: SizedBox(
-                width: widget.graphWidth,
-                height: widget.graphHeight,
-              ),
-            ),
-          ),
-
-          // Paint the dots.
-          RepaintBoundary(
-            child: CustomPaint(
-              painter: PoiotPainter(
-                points: widget.points,
-                color: Theme.of(context).primaryColor,
-              ),
-              child: RepaintBoundary(
-                child: SizedBox(
-                  width: widget.graphWidth,
-                  height: widget.graphHeight,
-                ),
-              ),
-            ),
-          ),
-
           // Paint the background lines.
           RepaintBoundary(
             child: CustomPaint(
@@ -280,24 +258,60 @@ class _ElectricityUsageGraphState extends State<ElectricityUsageGraph> {
             ),
           ),
 
+          // Paint the line which passes the dots.
+          RepaintBoundary(
+            child: CustomPaint(
+              painter: LineChartPainter(
+                points: widget.points,
+                color: scheme.primary,
+                fillColor: scheme.primary.withValues(alpha: 0.14),
+              ),
+              child: SizedBox(
+                width: widget.graphWidth,
+                height: widget.graphHeight,
+              ),
+            ),
+          ),
+
+          // Paint the dots.
+          RepaintBoundary(
+            child: CustomPaint(
+              painter: PoiotPainter(
+                points: widget.points,
+                color: scheme.primary,
+              ),
+              child: RepaintBoundary(
+                child: SizedBox(
+                  width: widget.graphWidth,
+                  height: widget.graphHeight,
+                ),
+              ),
+            ),
+          ),
+
           if (_selected != null)
             Positioned(
               left: min(
                 _selected!.$1.dx,
-                widget.graphWidth - _GraphMetrics.tooltipCardWidth,
+                max(0, widget.graphWidth - _GraphMetrics.tooltipCardWidth),
               ),
               top: min(
                 _selected!.$1.dy,
-                widget.graphHeight - _GraphMetrics.tooltipCardHeight,
+                max(0, widget.graphHeight - _GraphMetrics.tooltipCardHeight),
               ),
-              child: Card.outlined(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 child: Padding(
-                  padding: EdgeInsets.all(_GraphMetrics.tooltipPadding),
+                  padding: const EdgeInsets.all(_GraphMetrics.tooltipPadding),
                   child: Text(
-                    "Date: ${_selected!.$2.month}.${_selected!.$2.day}\n"
-                    "Amount: ${_selected!.$3.toStringAsFixed(2)}",
+                    "${context.t.electricity.date}：${_selected!.$2.month}.${_selected!.$2.day}\n"
+                    "${context.t.electricity.power}：${_selected!.$3.toStringAsFixed(2)}",
                     style: Theme.of(context).textTheme.labelSmall!.copyWith(
                       fontSize: _GraphMetrics.tooltipFontSize,
+                      color: scheme.onPrimary,
                     ),
                   ),
                 ),
@@ -312,12 +326,14 @@ class _ElectricityUsageGraphState extends State<ElectricityUsageGraph> {
 class LineChartPainter extends CustomPainter {
   final List<Offset> points;
   final Color color;
+  final Color? fillColor;
   late final Paint _strokePaint;
 
-  LineChartPainter({required this.points, required this.color}) {
+  LineChartPainter({required this.points, required this.color, this.fillColor}) {
     _strokePaint = Paint()
       ..strokeWidth = _GraphMetrics.lineStrokeWidth
       ..color = color
+      ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
   }
 
@@ -361,6 +377,19 @@ class LineChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (points.length < 2) return;
     final path = _getPath(points);
+    if (fillColor != null) {
+      final baselineY = size.height - _GraphMetrics.xAxisBottomOffset;
+      final fillPath = Path.from(path)
+        ..lineTo(points.last.dx, baselineY)
+        ..lineTo(points.first.dx, baselineY)
+        ..close();
+      canvas.drawPath(
+        fillPath,
+        Paint()
+          ..color = fillColor!
+          ..style = PaintingStyle.fill,
+      );
+    }
     canvas.drawPath(path, _strokePaint);
   }
 
@@ -401,11 +430,17 @@ class BackgroundLinePainter extends CustomPainter {
     required this.context,
     required this.markAtX,
   }) {
-    _strokePaint = Paint()..style = PaintingStyle.stroke;
+    _strokePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..color = Theme.of(
+        context,
+      ).colorScheme.outlineVariant.withValues(alpha: 0.6);
   }
 
   @override
   void paint(Canvas canvas, Size size) {
+    final labelColor = Theme.of(context).colorScheme.onSurfaceVariant;
     for (var i in offset.keys) {
       canvas.drawLine(
         Offset(0, offset[i]!),
@@ -418,6 +453,7 @@ class BackgroundLinePainter extends CustomPainter {
           style: Theme.of(context).textTheme.labelSmall!.copyWith(
             fontSize: _GraphMetrics.tooltipFontSize,
             fontWeight: _GraphMetrics.axisLabelFontWeight,
+            color: labelColor,
           ),
         ),
         textAlign: TextAlign.center,
@@ -441,6 +477,7 @@ class BackgroundLinePainter extends CustomPainter {
           style: Theme.of(context).textTheme.labelSmall!.copyWith(
             fontSize: _GraphMetrics.tooltipFontSize,
             fontWeight: _GraphMetrics.axisLabelFontWeight,
+            color: labelColor,
           ),
         ),
         textAlign: TextAlign.center,
